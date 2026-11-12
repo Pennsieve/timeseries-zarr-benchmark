@@ -1,7 +1,13 @@
 import numpy as np
 import pytest
 
-from plot.style import LABEL_GAP, label_lines, new_figure, spread_labels
+from plot.style import (
+    FORMAT_LINES,
+    LABEL_GAP,
+    label_lines,
+    new_figure,
+    spread_labels,
+)
 
 
 def test_spread_keeps_labels_that_do_not_overlap():
@@ -77,3 +83,11 @@ def test_label_lines_places_a_line_ending_in_nan_at_its_last_finite_point():
     axis.set_ylim(0, 10)
     (text,) = label_lines(axis, [line], ["a"])
     assert text.xy[1] == pytest.approx(0.5)
+
+
+def test_per_channel_formats_are_solid_and_time_chunked_formats_dashed():
+    styles = {name: style for name, (_, style, _) in FORMAT_LINES.items()}
+    for name in ("tszarr", "nwb-hdf5-channel", "nwb-zarr-channel"):
+        assert styles[name] == "-"
+    for name in ("edf", "nwb-hdf5-time", "nwb-zarr-time"):
+        assert styles[name] == "--"

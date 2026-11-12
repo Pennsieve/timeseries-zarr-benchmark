@@ -2,6 +2,8 @@ import pytest
 
 from plot.data import NoDataError
 from plot.figure5 import figure5
+from plot.formats import TSZARR_READ_SENTENCE
+from plot.style import LAYOUT_SENTENCE
 
 
 def test_figure5_writes_pdf_and_png(format_benchmark, tmp_path):
@@ -17,9 +19,12 @@ def test_figure5_caption_says_that_s3_served_the_bytes(
 ):
     caption = figure5(format_benchmark, tmp_path).caption
     assert caption.startswith(
-        "Figure 5. Median bytes that S3 served per read of R3-1h, on log axes."
+        "Figure 5. Median bytes that S3 served per read of the raw samples "
+        "of R3-1h, on log axes."
     )
     assert "The bytes do not depend on the store." in caption
+    assert LAYOUT_SENTENCE in caption
+    assert TSZARR_READ_SENTENCE in caption
     assert "band" not in caption
     assert "1-byte" not in caption
     assert caption.isascii()

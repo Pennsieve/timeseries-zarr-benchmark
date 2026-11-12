@@ -16,7 +16,7 @@ from plot.formats import (
     panels_of,
 )
 from plot.style import (
-    FORMAT_LABELS,
+    FORMAT_LINE_LABELS,
     FORMAT_LINES,
     LINE_WIDTH,
     TSZARR_LINE_WIDTH,
@@ -410,10 +410,10 @@ def test_the_last_panel_of_each_row_labels_every_line(
     one, two, five = draw_figures(format_benchmark, tmp_path, capture)
     format_labels = [
         "EDF",
-        "NWB HDF5, time chunks",
-        "NWB HDF5, channel chunks",
-        "NWB Zarr, time chunks",
-        "NWB Zarr, channel chunks",
+        "NWB HDF5",
+        "NWB HDF5",
+        "NWB Zarr",
+        "NWB Zarr",
         "TS-Zarr",
     ]
     for figure in (one, two):
@@ -469,7 +469,6 @@ def test_each_format_label_has_a_sample_of_its_line_style_and_marker(
     format_benchmark, tmp_path, capture
 ):
     figures = draw_figures(format_benchmark, tmp_path, capture)
-    label_of = {FORMAT_LABELS[name]: name for name in FORMAT_LINES}
     for figure in figures:
         figure.canvas.draw()
         for row in rows_of(figure):
@@ -482,15 +481,22 @@ def test_each_format_label_has_a_sample_of_its_line_style_and_marker(
                     for line in samples
                     if line.get_ydata()[0] == pytest.approx(text.xy[1])
                 ]
-                name = label_of.get(text.get_text())
-                if name is None:
-                    assert text.get_text() == "1-byte read"
-                    name = "overhead"
-                color, style, marker = FORMAT_LINES[name]
-                assert sample.get_color() == color
-                assert sample.get_linestyle() == style
-                if name != "overhead":
-                    assert sample.get_marker() == marker
+                if text.get_text() == "1-byte read":
+                    color, style, _ = FORMAT_LINES["overhead"]
+                    assert sample.get_color() == color
+                    assert sample.get_linestyle() == style
+                    continue
+                drawn = (
+                    sample.get_color(),
+                    sample.get_linestyle(),
+                    sample.get_marker(),
+                )
+                matches = [
+                    name
+                    for name, label in FORMAT_LINE_LABELS.items()
+                    if label == text.get_text() and FORMAT_LINES[name] == drawn
+                ]
+                assert len(matches) == 1
 
 
 def test_the_samples_sit_between_the_axis_and_their_labels(

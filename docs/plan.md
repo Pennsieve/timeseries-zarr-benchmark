@@ -290,12 +290,15 @@ are the us-east-1 list prices in `plot/prices.json`, checked again on the run da
 
 The three format figures share one layout. Each panel has a log y axis and one line per
 format, and each line carries a direct label at the right edge in place of a legend. The
-Zarr formats are blue, EDF is black, and NWB HDF5 is vermillion. Time chunks are solid and
-channel chunks are dashed. The panels of a recording are, from the left, one panel per
-subset window (10 s and 10 min) against the channels read (1, 4, 16, 64, and every
-channel), then the one-channel reads and the all-channel reads against window length. A
-recording without subset reads has the two window panels only. The other recordings go
-to the supplement as `fig1-<id>`, `fig2-<id>`, and `fig5-<id>`.
+Zarr formats are blue, EDF is black, and NWB on HDF5 is vermillion. A format that stores
+each channel separately (TS-Zarr and the NWB files chunked by channel) is solid. A
+format that stores a span of time of every channel together (EDF and the NWB files
+chunked along time) is dashed. A label names the format only, and the caption explains
+the line styles. The panels of a recording are, from the left, one panel per subset
+window (10 s and 10 min) against the channels read (1, 4, 16, 64, and every channel),
+then the one-channel reads and the all-channel reads against window length. A recording
+without subset reads has the two window panels only. The other recordings go to the
+supplement as `fig1-<id>`, `fig2-<id>`, and `fig5-<id>`.
 
 - Figure 1. Median seconds per read of R3-1h on S3, with a band from the 25th to the 75th
   percentile of the reads and a dotted line at the median Overhead read.
@@ -311,11 +314,13 @@ to the supplement as `fig1-<id>`, `fig2-<id>`, and `fig5-<id>`.
   line per method gives the requests per second if every request took the median of the
   1-user run, so the gap to it shows saturation. The caption defines a request as one
   window of every channel reduced to 2000 columns. R4 goes to the supplement.
-- Figure 4. All four recordings on one plot at 1 user. The x axis is raw bytes under the
-  window. The y axis is median seconds per request. One line per method and recording,
-  one point per window, with the failure cross and the client-limited ring of Figure 3.
-  A dotted line gives the seconds to move the raw bytes at 12.5 Gbps. This figure shows
-  how each method's time depends on the raw bytes under the window.
+- Figure 4. One panel per recording at 1 user, titled with the recording. The panels
+  share a log x axis of raw bytes under the window and a log y axis of median seconds per
+  request. One line per method, one point per window, with the failure cross and the
+  client-limited ring of Figure 3. A dotted line in each panel gives the seconds to move
+  the raw bytes at 12.5 Gbps. This figure shows how each method's time depends on the raw
+  bytes under the window. The panels keep the recordings apart because the precomputed
+  time follows the channel count.
 - Figure 5. Median bytes that S3 served per read, in the panels of Figure 1. Bytes do not
   depend on the store.
 - Table 1. The recordings table above.

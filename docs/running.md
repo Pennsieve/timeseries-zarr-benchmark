@@ -123,10 +123,11 @@ done
 ## Generate the recordings
 
 The client writes the recordings to its data volume at `/data`. The format
-benchmark reads the 1 h cuts and R4, so they are written in every format. They are
-also written as a raw-only TS-Zarr bundle for the storage table. The resampling
-benchmark reads R1, R2, and R3 at full length, which are written in TS-Zarr only.
-The plan generates R3-1h before R3. Run one recording per process:
+benchmark reads the 1 h cuts and R4, so they are written in every format. They
+are also written as a raw-only TS-Zarr bundle for the storage table. The
+resampling benchmark reads R1, R2, and R3 at full length, which are written in
+TS-Zarr only. The plan generates R3-1h before R3. Run one recording per
+process:
 
 ```bash
 for recording in R1-1h R2-1h R3-1h R4; do
@@ -355,11 +356,6 @@ curl -s -o /dev/null --max-time 600 -w '%{http_code} %{time_total} s\n' \
 The output starts with `200`. If the time is 180 s or more, stop here. Every R3
 and R4 run with long windows would time out.
 
-The results of the 2026-11-02 run stay under `results/resampling-raw-2026-11-02/`
-on your machine, and the plots leave them out. Before you copy the new results
-back, move the old directory there with `mv results/resampling-raw
-results/resampling-raw-2026-11-02`. Start the grid without `--skip-done`.
-
 Then run the grid from the client:
 
 ```bash
@@ -372,18 +368,18 @@ generators of each run over SSH. Before each server run it waits until
 in the run directory. A run stops sending requests 5 min after it starts. User
 counts run in ascending order. When the median request of a run fails, the
 orchestrator does not run the larger user counts of that method, recording, and
-window. It writes a `not-run` file in each of their run directories, which names
-the run that failed. It saves the run metadata that `/health` reports to
+window. It writes a `not-run` file in each of their run directories, which
+names the run that failed. It saves the run metadata that `/health` reports to
 `server-metadata.json` there. It copies each run's CSVs to
 `results/resampling-raw/<run>/` and writes a `complete` file there when every
-generator exits with status 0. It samples the CPU and the receive rate of each load generator once per second.
-When the highest 10 s mean of either passes half its capacity, it repeats the
-run with half the users per generator. It writes a `client-limited` file, which
-holds `cpu` or `link`, when a run stays above that limit or has fewer generators
-than its users need. Add `--skip-done` when you
-start it again after a stop. It skips the runs that have a `complete` file. It
-decides again which runs are not run, from the runs of fewer users. It never
-deletes a complete run. It moves a partial run that is now not run to
+generator exits with status 0. It samples the CPU and the receive rate of each
+load generator once per second. When the highest 10 s mean of either passes
+half its capacity, it repeats the run with half the users per generator. It
+writes a `client-limited` file, which holds `cpu` or `link`, when a run stays
+above that limit or has fewer generators than its users need. Add `--skip-done`
+when you start it again after a stop. It skips the runs that have a `complete`
+file. It decides again which runs are not run, from the runs of fewer users. It
+never deletes a complete run. It moves a partial run that is now not run to
 `results/resampling-raw-discarded/`.
 
 ## Summarize
@@ -394,10 +390,10 @@ deletes a complete run. It moves a partial run that is now not run to
 
 This writes `results/resampling-requests.csv` and
 `results/resampling-runs.csv`. The runs file also holds the sustained CPU and
-receive rate of the load generators, the client CPU-seconds per request, and the
-S3 requests and bytes per second of each run. Medians and percentiles count each failed
-request as 180 s, or as its own seconds when those are longer. Their headers
-copy the server metadata as `server.<key>` lines. They also hold
+receive rate of the load generators, the client CPU-seconds per request, and
+the S3 requests and bytes per second of each run. Medians and percentiles count
+each failed request as 180 s, or as its own seconds when those are longer.
+Their headers copy the server metadata as `server.<key>` lines. They also hold
 `generator.instance`, `generator.ami`, `first_run_date`, and `last_run_date`
 from the load generator CSVs.
 

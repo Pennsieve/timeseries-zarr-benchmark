@@ -17,7 +17,7 @@ from tests.plot.conftest import (
 
 
 def data_lines(axis):
-    """Return the solid lines of a method and recording, in draw order."""
+    """Return the solid method lines of a panel, in draw order."""
     return [line for line in axis.get_lines() if line.get_linestyle() == "-"]
 
 
@@ -59,45 +59,63 @@ def test_series_raises_without_matching_runs(runs):
         figure4_series(runs[runs["users"] == 10])
 
 
-def test_figure4_draws_one_solid_line_per_method_and_recording(
+def test_figure4_draws_one_panel_per_recording_with_one_line_per_method(
     runs, tmp_path, capture
 ):
     saved = capture(module)
     output = figure4(runs, tmp_path)
     assert all(p.stat().st_size > 1000 for p in output.paths)
-    (axis,) = saved[0].axes
-    assert axis.get_xscale() == "log"
-    assert axis.get_yscale() == "log"
-    lines = data_lines(axis)
-    assert len(lines) == 2 * 2
-    for line in lines:
-        assert len(line.get_xdata()) == 2
-        assert list(line.get_xdata()) == sorted(line.get_xdata())
+    axes = saved[0].axes
+    assert len(axes) == 2
+    for axis in axes:
+        assert axis.get_xscale() == "log"
+        assert axis.get_yscale() == "log"
+        lines = data_lines(axis)
+        assert len(lines) == 2
+        for line in lines:
+            assert len(line.get_xdata()) == 2
+            assert list(line.get_xdata()) == sorted(line.get_xdata())
 
 
-def test_figure4_colors_a_line_by_method_and_marks_it_by_recording(
+def test_figure4_titles_each_panel_with_its_recording(runs, tmp_path, capture):
+    saved = capture(module)
+    figure4(runs, tmp_path)
+    titles = [axis.get_title() for axis in saved[0].axes]
+    assert titles == ["R1", "R3"]
+
+
+def test_figure4_panels_share_both_axes(runs, tmp_path, capture):
+    saved = capture(module)
+    figure4(runs, tmp_path)
+    first, second = saved[0].axes
+    assert first.get_xlim() == second.get_xlim()
+    assert first.get_ylim() == second.get_ylim()
+
+
+def test_figure4_colors_and_marks_a_line_by_method(runs, tmp_path, capture):
+    saved = capture(module)
+    figure4(runs, tmp_path)
+    for axis in saved[0].axes:
+        lines = data_lines(axis)
+        assert [line.get_color() for line in lines] == [
+            METHOD_COLORS["server"],
+            METHOD_COLORS["precomputed"],
+        ]
+        assert [line.get_marker() for line in lines] == ["o", "s"]
+
+
+def test_figure4_draws_a_dotted_reference_line_of_the_link_time_in_each_panel(
     runs, tmp_path, capture
 ):
     saved = capture(module)
     figure4(runs, tmp_path)
-    (axis,) = saved[0].axes
-    lines = data_lines(axis)
-    assert {line.get_color() for line in lines} == set(METHOD_COLORS.values())
-    assert [line.get_marker() for line in lines] == ["o", "s", "o", "s"]
-
-
-def test_figure4_draws_a_dotted_reference_line_of_the_link_time(
-    runs, tmp_path, capture
-):
-    saved = capture(module)
-    figure4(runs, tmp_path)
-    (axis,) = saved[0].axes
-    (line,) = [x for x in axis.get_lines() if x.get_linestyle() == ":"]
-    xs = list(line.get_xdata())
-    ys = list(line.get_ydata())
-    assert xs[0] < xs[-1]
-    for x, y in zip(xs, ys, strict=True):
-        assert y == pytest.approx(x / LINK_BYTES_PER_S)
+    for axis in saved[0].axes:
+        (line,) = [x for x in axis.get_lines() if x.get_linestyle() == ":"]
+        xs = list(line.get_xdata())
+        ys = list(line.get_ydata())
+        assert xs[0] < xs[-1]
+        for x, y in zip(xs, ys, strict=True):
+            assert y == pytest.approx(x / LINK_BYTES_PER_S)
 
 
 def test_figure4_labels_the_reference_line_in_the_legend(
@@ -112,15 +130,19 @@ def test_figure4_labels_the_reference_line_in_the_legend(
 def test_figure4_labels_the_axes_with_units(runs, tmp_path, capture):
     saved = capture(module)
     figure4(runs, tmp_path)
-    (axis,) = saved[0].axes
-    assert axis.get_xlabel() == "raw float32 bytes under the window"
-    assert axis.get_ylabel() == "median seconds per request"
+    figure = saved[0]
+    assert figure.get_supxlabel() == "raw float32 bytes under the window"
+    assert figure.axes[0].get_ylabel() == "median seconds per request"
 
 
 def test_figure4_caption_counts_requests(runs, tmp_path):
     caption = figure4(runs, tmp_path).caption
     assert caption.startswith("Figure 4. Median seconds per request at 1 user")
     assert "for R1 and R3" in caption
+    assert (
+        "Each panel is one recording, and the panels share both axes."
+        in caption
+    )
     assert "The runs hold 720 requests at 1 user" in caption
     assert "100 users" not in caption
     assert caption.isascii()
@@ -137,9 +159,9 @@ def test_figure4_marks_a_failed_1_user_run_at_its_median(
 ):
     saved = capture(module)
     figure4(mark_failed(runs, "server", "R3", 600, 1), tmp_path)
-    (axis,) = saved[0].axes
     heights = [
         height
+        for axis in saved[0].axes
         for line in axis.get_lines()
         if line.get_marker() == "X"
         for height in line.get_ydata()
@@ -152,9 +174,9 @@ def test_figure4_draws_no_cross_without_a_failed_1_user_run(
 ):
     saved = capture(module)
     figure4(runs, tmp_path)
-    (axis,) = saved[0].axes
     assert not [
         line
+        for axis in saved[0].axes
         for line in axis.get_lines()
         if line.get_marker() == "X" and len(line.get_xdata())
     ]

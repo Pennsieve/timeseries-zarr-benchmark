@@ -8,3 +8,4 @@ results/*
 !results/.gitkeep
 /data/
 /figures/
+.DS_Store

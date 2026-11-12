@@ -24,36 +24,54 @@ METHOD_LABELS = {"server": "server", "precomputed": "precomputed"}
 
 FORMAT_LABELS = {
     "edf": "EDF",
-    "nwb-hdf5-time": "NWB HDF5, time chunks",
-    "nwb-hdf5-channel": "NWB HDF5, channel chunks",
-    "nwb-zarr-time": "NWB Zarr, time chunks",
-    "nwb-zarr-channel": "NWB Zarr, channel chunks",
+    "nwb-hdf5-time": "NWB on HDF5 chunked along time",
+    "nwb-hdf5-channel": "NWB on HDF5 chunked by channel",
+    "nwb-zarr-time": "NWB on Zarr chunked along time",
+    "nwb-zarr-channel": "NWB on Zarr chunked by channel",
     "tszarr": "TS-Zarr",
     "tszarr-raw": "TS-Zarr, raw only",
     "overhead": "overhead (1 byte)",
 }
+"""Name of each format in the tables and the methods text."""
+
+FORMAT_LINE_LABELS = {
+    "edf": "EDF",
+    "nwb-hdf5-time": "NWB HDF5",
+    "nwb-hdf5-channel": "NWB HDF5",
+    "nwb-zarr-time": "NWB Zarr",
+    "nwb-zarr-channel": "NWB Zarr",
+    "tszarr": "TS-Zarr",
+}
+"""Direct label of each format line in the format figures. The line style
+tells the two layouts of a library apart."""
 
 FORMAT_LINES: dict[str, tuple[str, LineStyleType, str]] = {
-    "edf": ("#000000", "-", "o"),
-    "nwb-hdf5-time": ("#D55E00", "-", "s"),
-    "nwb-hdf5-channel": ("#D55E00", "--", "D"),
-    "nwb-zarr-time": ("#56B4E9", "-", "^"),
-    "nwb-zarr-channel": ("#56B4E9", "--", "v"),
+    "edf": ("#000000", "--", "o"),
+    "nwb-hdf5-time": ("#D55E00", "--", "s"),
+    "nwb-hdf5-channel": ("#D55E00", "-", "D"),
+    "nwb-zarr-time": ("#56B4E9", "--", "^"),
+    "nwb-zarr-channel": ("#56B4E9", "-", "v"),
     "tszarr": ("#0072B2", "-", "P"),
     "overhead": ("#777777", ":", "x"),
 }
 """Color, line style, and marker of each format line. The Zarr formats are
-blue, EDF is black, and NWB HDF5 is vermillion, from the Wong palette. Time
-chunks are solid and channel chunks are dashed."""
+blue, EDF is black, and NWB on HDF5 is vermillion, from the Wong palette. A
+format that stores each channel separately is solid. A format that stores a
+span of time of every channel together is dashed."""
+
+LAYOUT_SENTENCE = (
+    "Solid lines are formats that store each channel separately (TS-Zarr "
+    "and the NWB files chunked by channel). Dashed lines are formats that "
+    "store a span of time of every channel together (EDF and the NWB files "
+    "chunked along time)."
+)
+"""Caption sentence that explains the line styles of `FORMAT_LINES`."""
 
 LINE_WIDTH = 1.2
 """Width of a data line, in points."""
 
 TSZARR_LINE_WIDTH = 2.0
 """Width of the TS-Zarr line, in points."""
-
-RECORDING_MARKERS = ("o", "s", "^", "D", "v", "P", "X", "*")
-"""Markers of the recordings in Figure 4, in recording order."""
 
 READ_KIND_LABELS = {
     "one": "one channel",

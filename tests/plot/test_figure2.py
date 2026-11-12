@@ -16,7 +16,8 @@ def test_figure2_writes_pdf_and_png(format_benchmark, tmp_path):
 def test_figure2_caption_names_every_store(format_benchmark, tmp_path):
     caption = figure2(format_benchmark, tmp_path).caption
     assert caption.startswith(
-        "Figure 2. Median seconds per read of R3-1h on local disk, HTTP, and S3"
+        "Figure 2. Median seconds per read of the raw samples of R3-1h on "
+        "local disk, HTTP, and S3"
     )
     assert "A band spans the 25th to 75th percentile of the reads." in caption
     assert caption.isascii()

@@ -27,9 +27,10 @@ from plot.data import (
     window_label,
 )
 from plot.style import (
-    FORMAT_LABELS,
+    FORMAT_LINE_LABELS,
     FORMAT_LINES,
     LABEL_OFFSET_POINTS,
+    LAYOUT_SENTENCE,
     LINE_WIDTH,
     STORE_LABELS,
     TSZARR_LINE_WIDTH,
@@ -64,11 +65,17 @@ data range."""
 NARROW_DECADES = 2.5
 """A y axis that spans fewer decades than this gets ticks at 1, 2, and 5."""
 
-SAMPLE_POINTS = 18.0
+SAMPLE_POINTS = 28.0
 """Length of the line sample left of a direct label, in points."""
 
 SAMPLE_GAP_POINTS = 4.0
 """Distance from a line sample to its label, in points."""
+
+TSZARR_READ_SENTENCE = (
+    "A TS-Zarr read fetches the raw arrays of the full bundle and no level."
+)
+"""Caption sentence that names what a TS-Zarr read of the format benchmark
+fetches."""
 
 SAMPLE_GID = "line-sample"
 """Group id of the line samples, which tells them from the data lines."""
@@ -320,7 +327,7 @@ def _draw_formats(
             linewidth=TSZARR_LINE_WIDTH if on_top else LINE_WIDTH,
             zorder=5 if on_top else 4,
         )
-        lines.append((drawn, FORMAT_LABELS[name]))
+        lines.append((drawn, FORMAT_LINE_LABELS[name]))
     return lines
 
 
@@ -524,8 +531,10 @@ def seconds_caption(
     """Return the caption of a seconds figure with its read counts."""
     stores = join_words([STORE_LABELS[store] for store in drawing.stores])
     return (
-        f"Figure {number}. Median seconds per read of {recording} on {stores}, "
-        f"on log axes. {_panel_sentence(drawing.panels)} "
+        f"Figure {number}. Median seconds per read of the raw samples of "
+        f"{recording} on {stores}, on log axes. "
+        f"{_panel_sentence(drawing.panels)} "
+        f"{LAYOUT_SENTENCE} {TSZARR_READ_SENTENCE} "
         "A band spans the 25th to 75th percentile of the reads. "
         "The dotted line is the median seconds of a 1-byte read on the same "
         "store." + _read_counts(drawing) + reads_sentence(drawing.reads, header)
@@ -541,9 +550,10 @@ def bytes_caption(
     """Return the caption of a bytes figure with its read counts."""
     store = STORE_LABELS[drawing.stores[0]]
     return (
-        f"Figure {number}. Median bytes that {store} served per read of "
-        f"{recording}, on log axes. The bytes do not depend on the store. "
-        f"{_panel_sentence(drawing.panels)}"
+        f"Figure {number}. Median bytes that {store} served per read of the "
+        f"raw samples of {recording}, on log axes. The bytes do not depend "
+        f"on the store. {_panel_sentence(drawing.panels)} {LAYOUT_SENTENCE} "
+        f"{TSZARR_READ_SENTENCE}"
         + _read_counts(drawing)
         + reads_sentence(drawing.reads, header)
     )

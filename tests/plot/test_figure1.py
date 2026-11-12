@@ -3,6 +3,8 @@ import pytest
 
 from plot.data import NoDataError
 from plot.figure1 import figure1
+from plot.formats import TSZARR_READ_SENTENCE
+from plot.style import LAYOUT_SENTENCE
 from tests.plot.conftest import trim_reads
 
 LONG_WINDOW_S = 600
@@ -34,7 +36,7 @@ def test_figure1_caption_states_the_statistic_and_the_encodings(
 ):
     caption = figure1(format_benchmark, tmp_path).caption
     assert caption.startswith(
-        "Figure 1. Median seconds per read of R3-1h on S3"
+        "Figure 1. Median seconds per read of the raw samples of R3-1h on S3"
     )
     assert "on log axes" in caption
     assert (
@@ -42,6 +44,8 @@ def test_figure1_caption_states_the_statistic_and_the_encodings(
     ) in caption
     assert "The window panels show one channel and all channels" in caption
     assert "A band spans the 25th to 75th percentile of the reads." in caption
+    assert LAYOUT_SENTENCE in caption
+    assert TSZARR_READ_SENTENCE in caption
     assert "The dotted line is the median seconds of a 1-byte read" in caption
     assert caption.isascii()
 
