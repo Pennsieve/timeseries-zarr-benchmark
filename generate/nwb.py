@@ -29,6 +29,9 @@ TIME_CHUNK_BYTES = 2**20
 CHANNEL_CHUNK_ROWS = 8192
 """Rows of one `-channel` chunk, which holds a single channel."""
 
+SHARD_BYTES = 16 * 2**20
+"""Target size of one shard of NWB on Zarr, the TS-Zarr default."""
+
 BUFFER_BYTES = 32 * 2**20
 """Target size of one buffer the iterator hands to the writer. A buffer holds
 whole chunks of every channel, so each chunk is written once."""
@@ -55,15 +58,34 @@ def chunk_shape(spec: RecordingSpec, layout: ChunkLayout) -> tuple[int, int]:
     return min(CHANNEL_CHUNK_ROWS, spec.samples_per_channel), 1
 
 
-def buffer_rows(spec: RecordingSpec, layout: ChunkLayout) -> int:
+def shard_shape(spec: RecordingSpec, layout: ChunkLayout) -> tuple[int, int]:
+    """Return the (rows, channels) shard shape of NWB on Zarr.
+
+    A shard holds as many whole chunks along time as fit in `SHARD_BYTES`, at
+    least one and at most the chunks of the recording. The shard spans the
+    channels of a chunk. This is the rule TS-Zarr applies to its raw arrays.
+    """
+    rows, columns = chunk_shape(spec, layout)
+    chunks_per_shard = max(1, SHARD_BYTES // (4 * rows * columns))
+    chunks_in_array = -(-spec.samples_per_channel // rows)
+    return rows * min(chunks_per_shard, chunks_in_array), columns
+
+
+def buffer_rows(
+    spec: RecordingSpec, layout: ChunkLayout, sharded: bool = False
+) -> int:
     """Return the rows of one buffer, a multiple of the chunk rows.
 
     The buffer holds at most `BUFFER_BYTES` of float32 and at least one chunk
-    row of every channel. A recording shorter than that gets one buffer of its
-    own length.
+    row of every channel. With sharded, the buffer holds whole shards of every
+    channel whatever its size. A recording shorter than that gets one buffer
+    of its own length.
     """
     rows = chunk_shape(spec, layout)[0]
-    rows *= max(1, BUFFER_BYTES // (4 * rows * spec.channels))
+    if sharded:
+        rows = shard_shape(spec, layout)[0]
+    else:
+        rows *= max(1, BUFFER_BYTES // (4 * rows * spec.channels))
     return min(rows, spec.samples_per_channel)
 
 
@@ -71,11 +93,16 @@ class SynthesizedIterator(GenericDataChunkIterator):  # type: ignore[misc]
     """Feed synthesized blocks of one recording to a writer in sample order.
 
     Every buffer spans every channel and a whole number of chunk rows, so a
-    writer fills each chunk with one write.
+    writer fills each chunk with one write. A sharded writer needs buffers of
+    whole shards.
     """
 
     def __init__(
-        self, spec: RecordingSpec, layout: ChunkLayout, workers: int = 1
+        self,
+        spec: RecordingSpec,
+        layout: ChunkLayout,
+        workers: int = 1,
+        sharded: bool = False,
     ) -> None:
         """Prepare the blocks of spec for the chunk layout.
 
@@ -83,9 +110,10 @@ class SynthesizedIterator(GenericDataChunkIterator):  # type: ignore[misc]
             spec: The recording to synthesize.
             layout: `time` or `channel`.
             workers: Number of threads that generate channels at once.
+            sharded: Size each buffer as whole shards of `shard_shape`.
         """
         self._spec = spec
-        rows = buffer_rows(spec, layout)
+        rows = buffer_rows(spec, layout, sharded)
         self._blocks: Iterator[npt.NDArray[np.float32]] = iter(
             Synthesizer(spec, workers).blocks(rows)
         )
@@ -204,6 +232,9 @@ def write_nwb_zarr(
 ) -> None:
     """Write spec as NWB on Zarr, with Zstd level `ZSTD_LEVEL`.
 
+    The series is sharded as `shard_shape` gives. Each shard is one object.
+    A write holds one shard of every channel in memory.
+
     Args:
         spec: The recording to write.
         output_path: The `.nwb.zarr` directory. A directory already there is
@@ -213,8 +244,9 @@ def write_nwb_zarr(
         workers: Number of threads that generate channels at once.
     """
     data = ZarrDataIO(
-        SynthesizedIterator(spec, layout, workers),
+        SynthesizedIterator(spec, layout, workers, sharded=True),
         chunks=chunk_shape(spec, layout),
+        shards=shard_shape(spec, layout),
         compressors=ZstdCodec(level=ZSTD_LEVEL),
     )
     if output_path.exists():

@@ -63,6 +63,10 @@ Files written per recording:
   channels). One file chunks it time-major, about 1 MB with every channel. The other
   chunks it per channel, 8192 samples by 1 channel.
 - NWB on Zarr, twice, with the same two chunk shapes, written with pynwb and hdmf-zarr.
+  Each is sharded the way TS-Zarr is: as many whole chunks along time as fit in 16 MiB.
+  The channel file holds 4,194,304 samples of one channel in each shard. The time file
+  holds 16 chunks of every channel. Each shard is one object. The writer buffers one
+  shard of every channel, which is 3.2 GiB for R3 and 6 GiB for R4.
 - TS-Zarr: one bundle written by `write_bundle` from timeseries-zarr with
   `WriteOpts(zstd_level=3, write_var=True)`. The bundle holds raw, minmax, mean, var, and
   count at every level. Inner chunks hold 8192 elements, shards 16 MiB, and the level

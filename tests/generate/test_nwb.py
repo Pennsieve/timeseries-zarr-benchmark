@@ -20,6 +20,7 @@ from generate.nwb import (
     SynthesizedIterator,
     buffer_rows,
     chunk_shape,
+    shard_shape,
     write_nwb_hdf5,
     write_nwb_zarr,
 )
@@ -75,6 +76,26 @@ def zarr_path(
 
 def expected_chunks(layout: ChunkLayout) -> tuple[int, int]:
     return (TIME_ROWS, CHANNELS) if layout == "time" else (8192, 1)
+
+
+def expected_shards(layout: ChunkLayout) -> tuple[int, int]:
+    chunks = expected_chunks(layout)
+    in_array = -(-SPEC.samples_per_channel // chunks[0])
+    per_shard = min(in_array, 2**24 // (4 * chunks[0] * chunks[1]))
+    return chunks[0] * per_shard, chunks[1]
+
+
+def test_the_shard_rule_matches_the_ts_zarr_raw_array():
+    from timeseries_zarr.sizing import raw_sizing
+
+    for name in ("R1", "R2", "R3", "R4"):
+        spec = RECORDINGS[name]
+        sizing = raw_sizing(spec.samples_per_channel)
+        assert shard_shape(spec, "channel") == (
+            sizing.shard_shape[0],
+            1,
+        )
+        assert chunk_shape(spec, "channel") == (sizing.chunk_shape[0], 1)
 
 
 def test_a_time_chunk_holds_every_channel_in_about_one_mebibyte():
@@ -194,19 +215,19 @@ def test_the_zarr_series_is_chunked_and_compressed_with_zstd(
     assert array.metadata.zarr_format == 3
     assert array.shape == (SPEC.samples_per_channel, CHANNELS)
     assert array.chunks == expected_chunks(layout)
-    assert array.shards is None
+    assert array.shards == expected_shards(layout)
     assert len(array.compressors) == 1
     codec = array.compressors[0]
     assert type(codec).__name__ == "ZstdCodec"
     assert codec.level == ZSTD_LEVEL
 
 
-def test_the_zarr_file_writes_one_object_per_chunk(
+def test_the_zarr_file_writes_one_object_per_shard(
     zarr_path: Path, layout: ChunkLayout
 ):
-    chunks = expected_chunks(layout)
-    expected_objects = -(-SPEC.samples_per_channel // chunks[0]) * (
-        CHANNELS // chunks[1]
+    shards = expected_shards(layout)
+    expected_objects = -(-SPEC.samples_per_channel // shards[0]) * (
+        CHANNELS // shards[1]
     )
     data_directory = zarr_path / DATA_PATH / "c"
     found = [path for path in data_directory.rglob("*") if path.is_file()]
